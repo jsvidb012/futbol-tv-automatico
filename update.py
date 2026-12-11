@@ -20,6 +20,7 @@ ACB = 'https://www.acb.com/'
 FLASH = 'https://www.flashscore.es/'
 FUTBOLME = 'https://futbolme.com/resultados-directo/torneo/segunda-federacion-grupo-1/3057/'
 AS_EURO = 'https://as.com/resultados/baloncesto/euroliga/'
+AS_EURO_NEWS = 'https://as.com/baloncesto/euroliga/'
 TV_GUIDE = 'https://www.lavanguardia.com/deportes-hoy/'
 TV_COMPETITIONS = {
     'laliga-ea-sports': 'laliga', 'champions-league': 'champions', 'uefa-champions-league': 'champions',
@@ -342,6 +343,43 @@ def tv_guide(raw):
     return rows
 
 
+def euro_tv_news(raw, fetch, season):
+    pattern = r'href="(https://as\.com/baloncesto/euroliga/resultados-euroliga-jornada-(\d+)-horarios-tv-partidos-y-clasificacion-f(\d{4})(\d{2})-n/)"'
+    articles = list(dict.fromkeys(re.findall(pattern, raw)))[:3]
+    rows = []
+    for url, number, year, month in articles:
+        article_season = int(year) if int(month) >= 7 else int(year) - 1
+        if article_season != season:
+            continue
+        article = fetch(url)
+        for paragraph in re.findall(r'<p\b[^>]*>(.*?)</p>', article, re.S):
+            match = re.fullmatch(r'(.+?)[–-](.+?)\s*\((\d{1,2}:\d{2}) horas, (M\+ Baloncesto(?: \d+)?)\)\.?', visible(paragraph))
+            if not match:
+                continue
+            home, away, time, channel = map(str.strip, match.groups())
+            rows.append({'id': f'{season}:{number}:{time}:{home}:{away}', 'home': home, 'away': away,
+                         'round': f'Jornada {number}', 'time': time.zfill(5), 'season': season, 'channels': [channel]})
+    return rows
+
+
+def apply_euro_tv(rows, guide):
+    aliases = COMPETITION_ALIASES['euro']
+
+    def team(name):
+        name = canonical(name)
+        return aliases.get(name, name)
+
+    channels = {(r['season'],r['round'],r['time'],team(r['home']),team(r['away'])):r['channels'] for r in guide}
+    for row in rows:
+        if not row.get('start') or not row.get('round'):
+            continue
+        start = datetime.fromisoformat(row['start']).astimezone(MADRID)
+        season = start.year if start.month >= 7 else start.year - 1
+        key = (season,row['round'],start.strftime('%H:%M'),team(row['home']),team(row['away']))
+        if key in channels:
+            row['channels'] = sorted(set(row['channels'] + channels[key]))
+
+
 def apply_tv_guide(matches, guide):
     def key(competition, row):
         if not row.get('start'):
@@ -361,11 +399,13 @@ def apply_tv_guide(matches, guide):
                 row['channels'] = sorted(names.values())
 
 
-def feeds_for(now, parts):
+def feeds_for(now, parts, fetch=download):
     season = now.year if now.month >= 7 else now.year - 1
     season_slug = f'{season}-{str(season + 1)[-2:]}'
     open_root = 'https://raw.githubusercontent.com/openfootball/football.json/master/'
     feeds = {
+        'euro:tv': ('AS · horarios y TV de Euroliga', AS_EURO_NEWS,
+                    partial(euro_tv_news, fetch=fetch, season=season), 0),
         'tv:guide': ('La Vanguardia · programación deportiva en España', TV_GUIDE, tv_guide, 0),
         'laliga:season': ('OpenFootball · temporada', open_root + season_slug + '/es.1.json', open_laliga, 380),
         'laliga:history': ('Football-Data · temporada anterior',
@@ -406,7 +446,7 @@ COMPETITION_ALIASES = {
                 'marino luanco':'marino', 'r cantabria':'rayo cantabria', 'racing santander b':'rayo cantabria',
                 'real oviedo b':'vetusta', 'oviedo vetusta':'vetusta'},
     'acb': {'la laguna tenerife':'la laguna tfe'},
-    'euro': {'barca':'barcelona', 'hapoel tel aviv subaru':'hapoel tel aviv',
+    'euro': {'barca':'barcelona', 'partizan belgrado':'partizan', 'hapoel tel aviv subaru':'hapoel tel aviv',
              'zalgiris kaunas':'zalgiris', 'paris basketball':'paris', 'dubai basketball':'dubai',
              'olimpia milan':'milan', 'ea7 emporio armani milan':'milan', 'milan':'milan',
              'as monaco':'monaco', 'virtus bolonia':'virtus bologna', 'olimpia milano':'milan',
@@ -447,7 +487,7 @@ def merge_competition(competition, parts, now):
 
 def refresh(snapshot, now, fetch=download):
     parts = snapshot.setdefault('parts', {})
-    feeds = feeds_for(now, parts)
+    feeds = feeds_for(now, parts, fetch=fetch)
     sources = snapshot.setdefault('sources', {})
     tables = snapshot.setdefault('tables', {})
     checked = now.isoformat()
@@ -461,7 +501,7 @@ def refresh(snapshot, now, fetch=download):
                 raise ValueError(f'Solo {size} filas')
             if isinstance(result, list):
                 for match in result:
-                    if not match['home'] or not match['away'] or not match['day']:
+                    if not match['home'] or not match['away'] or (key != 'euro:tv' and not match.get('day')):
                         raise ValueError('Partido incompleto')
             return key, label, url, result, None
         except Exception as error:
@@ -477,7 +517,7 @@ def refresh(snapshot, now, fetch=download):
                 continue
             if key.endswith(':table'):
                 tables[key.split(':')[0]] = result
-            elif key == 'tv:guide':
+            elif key in ('tv:guide', 'euro:tv'):
                 # Un canal confirmado permanece disponible en el histórico de ese partido.
                 saved = {r['id']: r for r in parts.get(key, [])}
                 saved.update((r['id'], r) for r in result)
@@ -498,6 +538,7 @@ def refresh(snapshot, now, fetch=download):
     for name in (*FLASH_PATHS, 'acb'):
         matches[name] = merge_competition(name, parts, now)
     apply_tv_guide(matches, parts.get('tv:guide', []))
+    apply_euro_tv(matches['euro'], parts.get('euro:tv', []))
     snapshot['checked'] = checked
     snapshot['successfulSources'] = successes
     return successes

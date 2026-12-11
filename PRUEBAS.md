@@ -38,3 +38,5 @@ Se descargó WebKit de Playwright para una prueba adicional. Su arranque depende
 En Chromium con ventana emulada de iPad se simuló la medianoche de Madrid con la aplicación abierta. La agenda avanzó al nuevo día y el botón de día anterior quedó desactivado.
 
 La guía de La Vanguardia devolvió 9 retransmisiones de las competiciones cubiertas en la muestra real. La coincidencia exacta Partizan–Barcelona del 11 de diciembre a las 20:45 peninsulares recuperó Movistar Plus, también citado por [AS](https://as.com/baloncesto/partizan-barcelona-horario-tv-y-donde-ver-la-euroliga-2026-27-f202612-n/). La tabla de cobertura anterior corresponde a la consulta previa a añadir la guía.
+
+La muestra real del artículo de AS sobre la jornada 16 permitió recuperar los cuatro canales de Euroliga que publicaba para el viernes 11. El cruce exige temporada, número de jornada, ambos equipos y hora peninsular. [Programación de AS](https://as.com/baloncesto/euroliga/resultados-euroliga-jornada-16-horarios-tv-partidos-y-clasificacion-f202612-n/)
