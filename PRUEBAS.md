@@ -32,3 +32,5 @@ Prueba real de Chromium con ventana de 820 × 1180 y datos recuperados de las fu
 El flujo está configurado para la rama principal del repositorio independiente. Su comprobación de extremo a extremo compara la huella SHA-256 del snapshot descargado de Pages con la del artefacto recién generado. Una ejecución por push o manual verifica el despliegue. Para verificar la automatización diaria se necesita además una ejecución real con el evento `schedule`, salida satisfactoria y al menos una fuente actualizada.
 
 GitHub rechazó inicialmente con HTTP 403 la creación por API, la activación de Pages por API, el push y la escritura por el conector. El repositorio público independiente se creó desde la cuenta. La publicación y el evento programado siguen pendientes de verificación.
+
+Se descargó WebKit de Playwright para una prueba adicional. Su arranque depende de bibliotecas de sistema que no estaban instaladas en el entorno.

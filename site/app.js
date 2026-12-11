@@ -46,6 +46,7 @@ let search = '';
 const matchDay = row => row.start ? dayOf(new Date(row.start)) : row.day;
 function matchCard(row) {
   const card = el('article','match gut');
+  const block = el('div');
   const line = el('div','row');
   const teams = el('div','teams');
   for (const team of [row.home, row.away]) {
@@ -64,7 +65,8 @@ function matchCard(row) {
   if (row.dateApproximate) card.append(el('div', 'fresh', row.round + ' · Fecha de jornada orientativa'));
   const score = row.score ? row.score.join(' – ') : row.status || (row.start ? time.format(new Date(row.start)) : 'Hora por confirmar');
   line.append(teams, el('span', 'time' + (row.score ? ' res' : ''), score));
-  card.append(line, el('div', 'tv' + (row.channels?.length ? '' : ' tbc'), row.channels?.length ? row.channels.join(' · ') : 'Canal por confirmar'));
+  block.append(line, el('div', 'tv' + (row.channels?.length ? '' : ' tbc'), row.channels?.length ? row.channels.join(' · ') : 'Canal por confirmar'));
+  card.append(block);
   return card;
 }
 function renderTable(target, id) {
