@@ -1,4 +1,5 @@
 """Actualiza el snapshot público desde las fuentes, con recuperación por conjunto."""
+import csv
 import gzip
 import html
 import json
@@ -252,6 +253,17 @@ def open_laliga(raw):
     return rows
 
 
+def laliga_archive(raw):
+    rows = []
+    for row in csv.DictReader(raw.lstrip('\ufeff').splitlines()):
+        if not row.get('FTHG') or not row.get('FTAG'):
+            continue
+        day = datetime.strptime(row['Date'], '%d/%m/%Y').date().isoformat()
+        rows.append({'id': f"{day}:{row['HomeTeam']}", 'home': row['HomeTeam'], 'away': row['AwayTeam'],
+                     'day': day, 'score': [int(row['FTHG']), int(row['FTAG'])], 'channels': []})
+    return rows
+
+
 def official_laliga(raw):
     page = next_data(raw)
     rows = []
@@ -302,11 +314,15 @@ def feeds_for(now, parts):
     open_root = 'https://raw.githubusercontent.com/openfootball/football.json/master/'
     feeds = {
         'laliga:season': ('OpenFootball · temporada', open_root + season_slug + '/es.1.json', open_laliga, 380),
-        'laliga:history': ('OpenFootball · temporada anterior', open_root + f'{season-1}-{str(season)[-2:]}/es.1.json', open_laliga, 380),
+        'laliga:history': ('Football-Data · temporada anterior',
+                           f'https://www.football-data.co.uk/mmz4281/{str(season-1)[-2:]}{str(season)[-2:]}/SP1.csv',
+                           laliga_archive, 380),
         'laliga:official': ('LaLiga · jornada y TV', LALIGA + 'resultados', official_laliga, 8),
         'laliga:flash': ('Flashscore · marcadores', FLASH + 'futbol/espana/laliga-ea-sports/', flash_matches, 50),
         'laliga:table': ('LaLiga · clasificación', LALIGA + 'clasificacion', laliga_table, 20),
         'acb:matches': ('ACB · calendario, marcadores y TV', ACB + 'calendario', acb_matches, 280),
+        'acb:history': ('Flashscore · archivo', FLASH + f'baloncesto/espana/liga-endesa-{season-1}-{season}/resultados/',
+                        partial(flash_matches, history=True), 1),
         'acb:table': ('ACB · clasificación', ACB + 'clasificacion', acb_table, 18),
         'segunda:table': ('Futbolme · clasificación', 'https://futbolme.com/golaverage2.php?id=3057', segunda_table, 18),
         'segunda:season': ('Futbolme · calendario', FUTBOLME + 'calendario', segunda_calendar, 306),
@@ -330,14 +346,17 @@ def feeds_for(now, parts):
 
 COMPETITION_ALIASES = {
     'segunda': {'gimnastica t': 'gimnastica', 'gimnastica torrelavega': 'gimnastica',
-                'eibar b': 'eibar b', 'gernika club': 'gernika', 'racing santander b': 'rayo cantabria',
-                'real oviedo b': 'oviedo vetusta', 'oviedo b': 'oviedo vetusta',
+                'gernika club': 'gernika', 'oviedo b': 'vetusta',
                 'deportivo alaves b': 'alaves b', 'sestao river club': 'sestao river', 'sestao': 'sestao river',
-                'bergantinos': 'bergantinos', 'real avila': 'avila'},
+                'real avila': 'avila', 'arosa sc':'arosa', 'at astorga':'astorga', 'atl astorga':'astorga',
+                'marino luanco':'marino', 'r cantabria':'rayo cantabria', 'racing santander b':'rayo cantabria',
+                'real oviedo b':'vetusta', 'oviedo vetusta':'vetusta'},
     'euro': {'barca':'barcelona', 'hapoel tel aviv subaru':'hapoel tel aviv',
              'zalgiris kaunas':'zalgiris', 'paris basketball':'paris', 'dubai basketball':'dubai',
              'olimpia milan':'milan', 'ea7 emporio armani milan':'milan', 'milan':'milan',
-             'as monaco':'monaco', 'virtus bolonia':'virtus bologna', 'olimpia milano':'milan'},
+             'as monaco':'monaco', 'virtus bolonia':'virtus bologna', 'olimpia milano':'milan',
+             'asvel villeurbanne':'asvel', 'asvel basket':'asvel', 'b munich':'bayern',
+             'besiktas sompo sigorta':'besiktas', 'maccabi tel aviv':'maccabi'},
 }
 
 
@@ -353,12 +372,15 @@ def merge_competition(competition, parts, now):
         return aliases.get(key, key)
 
     def key(row):
-        return row['round'], name(row['home']), name(row['away'])
+        return row.get('round') or row['day'], name(row['home']), name(row['away'])
 
     rows = {key(row): row for row in base}
+    scheduled_rounds = {row['round'] for row in base}
     for row in parts.get(f'{competition}:matches', []):
         match_key = key(row)
         old = rows.get(match_key)
+        if not old and row.get('round') in scheduled_rounds:
+            continue
         if old:
             row = {**old, **row}
             row.pop('dateApproximate', None)
@@ -400,7 +422,7 @@ def refresh(snapshot, now, fetch=download):
                 continue
             if key.endswith(':table'):
                 tables[key.split(':')[0]] = result
-            elif key.endswith((':matches', ':history', ':flash')) and key != 'acb:matches':
+            elif key.endswith((':matches', ':history', ':flash')) and key not in ('acb:matches', 'laliga:history'):
                 # Flashscore limita el tamaño de cada página. Conservamos marcadores ya publicados.
                 saved = {r['id']:r for r in parts.get(key, []) if r.get('score')}
                 saved.update((r['id'], r) for r in result)

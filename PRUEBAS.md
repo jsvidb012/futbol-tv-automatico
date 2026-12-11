@@ -1,0 +1,34 @@
+# Pruebas de Fútbol TV Automático
+
+## Consultas reales del 11 de diciembre de 2026
+
+Se ejecutó `python3 update.py` desde el proyecto independiente, con solicitudes HTTP reales, sin reutilizar las puntuaciones de la app de referencia. La primera consulta puso de manifiesto diferencias entre los nombres de equipos de las fuentes y referencias internas en la clasificación de ACB. Se resolvieron las referencias y se unificaron los nombres observados. Se volvió a ejecutar el actualizador y se revisaron las cantidades por competición. En la consulta de las 19:56 UTC respondieron correctamente los 44 conjuntos solicitados. Las jornadas de Euroliga ya cerradas se conservaron en el archivo local.
+
+| Competición | Partidos de la temporada 2026/27 | Marcadores archivados de 2025/26 | Partidos 2026/27 con canal recuperado |
+| --- | ---: | ---: | ---: |
+| LaLiga | 380 | 380 | 20 |
+| Champions League | 144 | 117 | 36 |
+| Copa del Rey | 120 | 127 | 4 |
+| Segunda Federación Grupo 1 | 306 | 109 | 2 |
+| Liga ACB | 306 | 106 | 306 |
+| Euroliga | 380 | 106 | 0 |
+
+Las 38 jornadas de la fase regular de Euroliga tienen fecha individual de AS. En Segunda Federación, 83 partidos solo tenían fecha orientativa de jornada. Las ligas de baloncesto incorporarán la postemporada conforme las fuentes la publiquen. Los 144 partidos de Champions corresponden a la fase liga de 2026/27. El histórico de la temporada anterior tiene cobertura parcial fuera de LaLiga.
+
+Se comprobaron los tamaños de las clasificaciones, con 20 equipos de LaLiga, 36 de Champions, 18 de Segunda Federación Grupo 1, 18 de ACB y 20 de Euroliga. Se contrastó Elche CF–Sevilla FC del 11 de diciembre con LaLiga, que publicó las 21:00 peninsulares y Movistar LALIGA.
+
+## Interfaz
+
+Prueba real de Chromium con ventana de 820 × 1180 y datos recuperados de las fuentes. Se verificaron la agenda del día, orden de navegación y retorno a hoy, conversión correcta a hora de Madrid con la zona del navegador en Nueva York, las cinco tablas, la vista de Copa, el filtro histórico y los favoritos. Se interceptó de forma simulada la petición del snapshot al recargar. La app recuperó los datos de su copia local e informó de que la publicación no respondía.
+
+`node --check site/app.js` y `python -m py_compile update.py` pasaron. Safari físico en iPad y la instalación desde su pantalla de inicio siguen pendientes.
+
+## Fallos simulados del actualizador
+
+`python -m unittest discover -s tests -v` pasó dos casos. Un timeout de una fuente conservó los partidos, los canales y la fecha anterior de esa fuente mientras se actualizaba otra tabla. Dos respuestas vacías provocaron cero actualizaciones y conservaron ambos conjuntos.
+
+## Automatización y publicación
+
+El flujo está configurado para la rama principal del repositorio independiente. Su comprobación de extremo a extremo compara la huella SHA-256 del snapshot descargado de Pages con la del artefacto recién generado. Una ejecución por push o manual verifica el despliegue. Para verificar la automatización diaria se necesita además una ejecución real con el evento `schedule`, salida satisfactoria y al menos una fuente actualizada.
+
+GitHub rechazó inicialmente con HTTP 403 la creación por API, la activación de Pages por API, el push y la escritura por el conector. El repositorio público independiente se creó desde la cuenta. La publicación y el evento programado siguen pendientes de verificación.
