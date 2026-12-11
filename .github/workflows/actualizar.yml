@@ -1,7 +1,7 @@
 name: Actualizar y publicar Fútbol TV
 on:
   schedule:
-    - cron: '02 20 * * *'
+    - cron: '13 20 * * *'
   workflow_dispatch:
   push:
     branches: [main]

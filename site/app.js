@@ -156,7 +156,7 @@ function render() {
     }
     if (!rows.length) target.append(el('p','empty',view === 'agenda' ? 'No hay partidos registrados para este día.' : 'No hay partidos registrados en este periodo.'));
   }
-  const feeds = Object.entries(snapshot.sources).filter(([key]) => !picked || key.startsWith(picked + ':'));
+  const feeds = Object.entries(snapshot.sources).filter(([key]) => !picked || key.startsWith(picked + ':') || key === 'tv:guide');
   const failed = feeds.filter(([,feed]) => feed.error).length;
   $('status').textContent = [
     offline ? 'Sin conexión con la publicación.' : '',
@@ -167,7 +167,7 @@ function render() {
   const list = el('ul');
   for (const [key,feed] of feeds) {
     const li = el('li');
-    const link = el('a','source-link',competitions[key.split(':')[0]] + ' · ' + feed.label);
+    const link = el('a','source-link',key === 'tv:guide' ? feed.label : competitions[key.split(':')[0]] + ' · ' + feed.label);
     link.href = feed.url;
     li.append(link, document.createTextNode(feed.updated ? ' · ' + local.format(new Date(feed.updated)) : ' · Sin datos verificados'));
     if (feed.error) li.append(document.createTextNode(' · Actualización pendiente'));

@@ -13,7 +13,7 @@ Agenda deportiva con horarios de España peninsular, canales españoles cuando e
 
 `python3 update.py` consulta las fuentes y actualiza `site/data/snapshot.json` mediante sustitución atómica. Cada fuente conserva su última descarga válida por separado. La interfaz muestra la fecha de comprobación y el estado de cada fuente. También conserva una copia local si la publicación no responde.
 
-El flujo `.github/workflows/actualizar.yml` está limitado a la rama `main` de `jsvidb012/futbol-tv-automatico`. Programa una ejecución diaria a las 20:02 UTC, guarda el snapshot en el repositorio y publica `site/` en Pages. GitHub puede retrasar los eventos programados. La ejecución inicial por push consulta datos y despliega. Su resultado se comprueba por separado de una ejecución con evento `schedule`.
+El flujo `.github/workflows/actualizar.yml` está limitado a la rama `main` de `jsvidb012/futbol-tv-automatico`. Programa una ejecución diaria a las 20:13 UTC, guarda el snapshot en el repositorio y publica `site/` en Pages. GitHub puede retrasar los eventos programados. La ejecución inicial por push consulta datos y despliega. Su resultado se comprueba por separado de una ejecución con evento `schedule`.
 
 ### Fuentes
 
@@ -26,7 +26,7 @@ El flujo `.github/workflows/actualizar.yml` está limitado a la rama `main` de `
 | Liga ACB | [ACB](https://www.acb.com/calendario) para calendario, resultados, TV y tabla, [Flashscore](https://www.flashscore.es/baloncesto/espana/liga-endesa/) para el archivo |
 | Euroliga | [AS](https://as.com/resultados/baloncesto/euroliga/calendario/) para las 38 jornadas y tabla, [Flashscore](https://www.flashscore.es/baloncesto/europa/euroliga/) para el archivo y datos complementarios |
 
-Las fuentes de calendarios y clasificaciones se enumeran con sus enlaces en la aplicación. Donde una jornada completa de Futbolme o AS discrepa con la lista de cruces de Flashscore, prevalece el calendario de Futbolme o AS. En las copas las rondas futuras dependen del sorteo. Los archivos históricos de Flashscore tienen cobertura parcial por paginación. Sigue pendiente una fuente verificable de TV española por partido para Euroliga y ampliar la programación en las demás competiciones. La app muestra «Canal por confirmar» cuando falta evidencia.
+Las fuentes de calendarios y clasificaciones se enumeran con sus enlaces en la aplicación. Donde una jornada completa de Futbolme o AS discrepa con la lista de cruces de Flashscore, prevalece el calendario de Futbolme o AS. En las copas las rondas futuras dependen del sorteo. Los archivos históricos de Flashscore tienen cobertura parcial por paginación. La guía de [La Vanguardia](https://www.lavanguardia.com/deportes-hoy/) aporta canales españoles cuando coinciden la competición, los dos equipos y la hora del partido. Su cobertura no incluye todos los cruces. La app muestra «Canal por confirmar» cuando falta evidencia.
 
 ### Alternativas estudiadas
 

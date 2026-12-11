@@ -31,6 +31,10 @@ Prueba real de Chromium con ventana de 820 × 1180 y datos recuperados de las fu
 
 El flujo está configurado para la rama principal del repositorio independiente. Su comprobación de extremo a extremo compara la huella SHA-256 del snapshot descargado de Pages con la del artefacto recién generado. Una ejecución por push o manual verifica el despliegue. Para verificar la automatización diaria se necesita además una ejecución real con el evento `schedule`, salida satisfactoria y al menos una fuente actualizada.
 
-GitHub rechazó inicialmente con HTTP 403 la creación por API, la activación de Pages por API, el push y la escritura por el conector. El repositorio público independiente se creó desde la cuenta. La publicación y el evento programado siguen pendientes de verificación.
+GitHub rechazó inicialmente con HTTP 403 la creación por API, la activación de Pages por API, el push y la escritura por el conector. El repositorio público independiente se creó desde la cuenta. El código se subió tras añadir el repositorio a la instalación del conector. La primera ejecución por push actualizó 44 conjuntos y guardó los datos. El despliegue devolvió 404 porque Pages estaba desactivado. El propietario seleccionó GitHub Actions en Pages y la siguiente ejecución manual publicó y verificó el snapshot. [Primera publicación](https://github.com/jsvidb012/futbol-tv-automatico/actions/runs/48864972284). El evento diario programado sigue pendiente de verificación.
 
 Se descargó WebKit de Playwright para una prueba adicional. Su arranque depende de bibliotecas de sistema que no estaban instaladas en el entorno.
+
+En Chromium con ventana emulada de iPad se simuló la medianoche de Madrid con la aplicación abierta. La agenda avanzó al nuevo día y el botón de día anterior quedó desactivado.
+
+La guía de La Vanguardia devolvió 9 retransmisiones de las competiciones cubiertas en la muestra real. La coincidencia exacta Partizan–Barcelona del 11 de diciembre a las 20:45 peninsulares recuperó Movistar Plus, también citado por [AS](https://as.com/baloncesto/partizan-barcelona-horario-tv-y-donde-ver-la-euroliga-2026-27-f202612-n/). La tabla de cobertura anterior corresponde a la consulta previa a añadir la guía.

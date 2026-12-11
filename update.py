@@ -20,6 +20,13 @@ ACB = 'https://www.acb.com/'
 FLASH = 'https://www.flashscore.es/'
 FUTBOLME = 'https://futbolme.com/resultados-directo/torneo/segunda-federacion-grupo-1/3057/'
 AS_EURO = 'https://as.com/resultados/baloncesto/euroliga/'
+TV_GUIDE = 'https://www.lavanguardia.com/deportes-hoy/'
+TV_COMPETITIONS = {
+    'laliga-ea-sports': 'laliga', 'champions-league': 'champions', 'uefa-champions-league': 'champions',
+    'copa-del-rey': 'copa', 'liga-endesa': 'acb', 'euroliga': 'euro',
+    '2a-rfef': 'segunda', 'segunda-federacion-grupo-1': 'segunda',
+}
+
 MONTHS = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
 
 ESPN = 'https://site.api.espn.com/apis/v2/sports/soccer/uefa.champions/standings'
@@ -281,7 +288,7 @@ TEAM_ALIASES = {
     'celta vigo': 'celta', 'deportivo la coruna': 'deportivo', 'deportivo a coruna': 'deportivo',
     'espanyol barcelona': 'espanyol', 'rayo vallecano madrid': 'rayo vallecano',
     'real betis balompie': 'real betis', 'real racing club santander': 'racing',
-    'r racing club': 'racing', 'real racing club': 'racing', 'real sociedad futbol': 'real sociedad',
+    'r racing club': 'racing', 'real racing club': 'racing', 'real sociedad futbol': 'real sociedad', 'betis': 'real betis',
 }
 
 
@@ -308,11 +315,58 @@ def laliga_merged(parts):
     return list(rows.values())
 
 
+def tv_guide(raw):
+    events = raw.split('<li class="event" ')[1:]
+    if not events and 'event__competition' not in raw:
+        raise ValueError('Guía de TV sin estructura de programación reconocida')
+    rows = []
+    for event in events:
+        competition = re.search(r'class="event__competition" href="([^"]+)"', event)
+        teams = re.findall(r'<a class="event__team"[^>]*>(.*?)</a>', event, re.S)[:2]
+        stamp = re.search(r'<time class="event__time" datetime="([^"]+)"', event)
+        if not competition or len(teams) != 2 or not stamp:
+            continue
+        competition = TV_COMPETITIONS.get(competition[1].strip('/').rsplit('/', 1)[-1])
+        channels = re.search(r'<ul class="event__channels"[^>]*>(.*?)</ul>', event, re.S)
+        if not competition or not channels:
+            continue
+        channels = [visible(title) for title in re.findall(r'<a class="plate"[^>]*>(.*?)</a>', channels[1], re.S)]
+        channels = sorted({re.sub(r'\s+', ' ', name) for name in channels if name})
+        if not channels:
+            continue
+        start = datetime.fromisoformat(stamp[1]).astimezone(timezone.utc)
+        home, away = map(visible, teams)
+        rows.append({'id': f'{competition}:{start.isoformat()}:{home}', 'competition': competition,
+                     'start': start.isoformat(), 'day': start.astimezone(MADRID).date().isoformat(),
+                     'home': home, 'away': away, 'channels': channels})
+    return rows
+
+
+def apply_tv_guide(matches, guide):
+    def key(competition, row):
+        if not row.get('start'):
+            return None
+        aliases = COMPETITION_ALIASES.get(competition, {})
+        home, away = map(canonical, (row['home'], row['away']))
+        return (competition, int(datetime.fromisoformat(row['start']).timestamp()) // 60,
+                aliases.get(home, home), aliases.get(away, away))
+
+    channels = {key(row['competition'], row): row['channels'] for row in guide}
+    for competition, rows in matches.items():
+        for row in rows:
+            extra = channels.get(key(competition, row))
+            if extra:
+                names = {channel.lower().replace('m+ ', 'movistar ').rstrip('+').strip(): channel
+                         for channel in extra + row['channels']}
+                row['channels'] = sorted(names.values())
+
+
 def feeds_for(now, parts):
     season = now.year if now.month >= 7 else now.year - 1
     season_slug = f'{season}-{str(season + 1)[-2:]}'
     open_root = 'https://raw.githubusercontent.com/openfootball/football.json/master/'
     feeds = {
+        'tv:guide': ('La Vanguardia · programación deportiva en España', TV_GUIDE, tv_guide, 0),
         'laliga:season': ('OpenFootball · temporada', open_root + season_slug + '/es.1.json', open_laliga, 380),
         'laliga:history': ('Football-Data · temporada anterior',
                            f'https://www.football-data.co.uk/mmz4281/{str(season-1)[-2:]}{str(season)[-2:]}/SP1.csv',
@@ -351,6 +405,7 @@ COMPETITION_ALIASES = {
                 'real avila': 'avila', 'arosa sc':'arosa', 'at astorga':'astorga', 'atl astorga':'astorga',
                 'marino luanco':'marino', 'r cantabria':'rayo cantabria', 'racing santander b':'rayo cantabria',
                 'real oviedo b':'vetusta', 'oviedo vetusta':'vetusta'},
+    'acb': {'la laguna tenerife':'la laguna tfe'},
     'euro': {'barca':'barcelona', 'hapoel tel aviv subaru':'hapoel tel aviv',
              'zalgiris kaunas':'zalgiris', 'paris basketball':'paris', 'dubai basketball':'dubai',
              'olimpia milan':'milan', 'ea7 emporio armani milan':'milan', 'milan':'milan',
@@ -422,6 +477,11 @@ def refresh(snapshot, now, fetch=download):
                 continue
             if key.endswith(':table'):
                 tables[key.split(':')[0]] = result
+            elif key == 'tv:guide':
+                # Un canal confirmado permanece disponible en el histórico de ese partido.
+                saved = {r['id']: r for r in parts.get(key, [])}
+                saved.update((r['id'], r) for r in result)
+                parts[key] = list(saved.values())
             elif key.endswith((':matches', ':history', ':flash')) and key not in ('acb:matches', 'laliga:history'):
                 # Flashscore limita el tamaño de cada página. Conservamos marcadores ya publicados.
                 saved = {r['id']:r for r in parts.get(key, []) if r.get('score')}
@@ -437,6 +497,7 @@ def refresh(snapshot, now, fetch=download):
         r for r in parts.get('laliga:history', []) if r.get('score')]
     for name in (*FLASH_PATHS, 'acb'):
         matches[name] = merge_competition(name, parts, now)
+    apply_tv_guide(matches, parts.get('tv:guide', []))
     snapshot['checked'] = checked
     snapshot['successfulSources'] = successes
     return successes
