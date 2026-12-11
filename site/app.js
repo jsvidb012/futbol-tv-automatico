@@ -43,6 +43,7 @@ let view = 'agenda';
 let competition = '';
 let period = '';
 let search = '';
+let lastRefresh = 0;
 const matchDay = row => row.start ? dayOf(new Date(row.start)) : row.day;
 function matchCard(row) {
   const card = el('article','match gut');
@@ -192,6 +193,7 @@ $('today').onclick = () => { today = dayOf(new Date()); selected = today; view =
 $('prev').onclick = () => { if (selected > today) selected = shift(selected,-1); render(); };
 $('next').onclick = () => { selected = shift(selected,1); render(); };
 async function refresh() {
+  lastRefresh = Date.now();
   const current = dayOf(new Date());
   if (current !== today) { today = current; selected = current; }
   try {
@@ -208,4 +210,6 @@ async function refresh() {
 render();
 refresh();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-setInterval(() => { if (!document.hidden && dayOf(new Date()) !== today) refresh(); }, 60000);
+setInterval(() => {
+  if (!document.hidden && (dayOf(new Date()) !== today || Date.now() - lastRefresh >= 300000)) refresh();
+}, 60000);

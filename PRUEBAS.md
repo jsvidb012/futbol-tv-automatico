@@ -46,3 +46,5 @@ La guía de La Vanguardia funcionó en el runner de GitHub. La fuente editorial 
 En otra ejecución por push se comprobó la recuperación frente a un fallo real. AS volvió a devolver 403 desde Actions. El snapshot público publicado a las 20:11 UTC conservó los cuatro canales de Euroliga recuperados a las 20:10 UTC y actualizó 45 conjuntos restantes. [Prueba real de conservación](https://github.com/jsvidb012/futbol-tv-automatico/actions/runs/48866150987)
 
 También se verificó con WebKit emulado que Pages público devolvía HTTP 200 y mostraba los canales de Euroliga.
+
+En otra prueba de WebKit se mantuvo la pestaña abierta y se adelantó el reloj simulado cinco minutos. La app volvió a consultar el endpoint y mostró la nueva hora de comprobación del snapshot simulado. Esta prueba verifica la consulta de la interfaz y es independiente del cron de GitHub.
