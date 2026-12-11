@@ -42,3 +42,7 @@ La guía de La Vanguardia devolvió 9 retransmisiones de las competiciones cubie
 La muestra real del artículo de AS sobre la jornada 16 permitió recuperar los cuatro canales de Euroliga que publicaba para el viernes 11. El cruce exige temporada, número de jornada, ambos equipos y hora peninsular. [Programación de AS](https://as.com/baloncesto/euroliga/resultados-euroliga-jornada-16-horarios-tv-partidos-y-clasificacion-f202612-n/)
 
 La guía de La Vanguardia funcionó en el runner de GitHub. La fuente editorial de AS respondió desde el entorno independiente y devolvió HTTP 403 desde GitHub en la primera subida que la incluía. [Ejecución con las nuevas fuentes](https://github.com/jsvidb012/futbol-tv-automatico/actions/runs/48865649948)
+
+En otra ejecución por push se comprobó la recuperación frente a un fallo real. AS volvió a devolver 403 desde Actions. El snapshot público publicado a las 20:11 UTC conservó los cuatro canales de Euroliga recuperados a las 20:10 UTC y actualizó 45 conjuntos restantes. [Prueba real de conservación](https://github.com/jsvidb012/futbol-tv-automatico/actions/runs/48866150987)
+
+También se verificó con WebKit emulado que Pages público devolvía HTTP 200 y mostraba los canales de Euroliga.
