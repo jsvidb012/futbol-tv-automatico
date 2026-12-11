@@ -2,7 +2,6 @@ name: Actualizar y publicar Fútbol TV
 on:
   schedule:
     - cron: '13 20 * * *'
-    - cron: '23,28 20 11 12 *'  # Prueba de activación en diciembre
   workflow_dispatch:
   push:
     branches: [main]

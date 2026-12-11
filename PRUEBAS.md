@@ -48,3 +48,5 @@ En otra ejecución por push se comprobó la recuperación frente a un fallo real
 También se verificó con WebKit emulado que Pages público devolvía HTTP 200 y mostraba los canales de Euroliga.
 
 En otra prueba de WebKit se mantuvo la pestaña abierta y se adelantó el reloj simulado cinco minutos. La app volvió a consultar el endpoint y mostró la nueva hora de comprobación del snapshot simulado. Esta prueba verifica la consulta de la interfaz y es independiente del cron de GitHub.
+
+El 11 de diciembre se supervisaron la ventana diaria de las 20:13 UTC y dos ventanas temporales a las 20:23 y a las 20:28 UTC. Pasadas las 20:33 UTC, Actions seguía sin devolver ejecuciones con evento `schedule`. Se comprobó que el flujo estaba activo y que el repositorio público tenía `main` como rama por defecto. Se retiraron las ventanas temporales. Sigue configurado el único horario diario de las 20:13 UTC. La actualización y la publicación por push y por ejecución manual sí están verificadas. [Historial de ejecuciones](https://github.com/jsvidb012/futbol-tv-automatico/actions/workflows/actualizar.yml)
