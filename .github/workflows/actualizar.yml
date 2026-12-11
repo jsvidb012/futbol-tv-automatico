@@ -1,0 +1,71 @@
+name: Actualizar y publicar Fútbol TV
+on:
+  schedule:
+    - cron: '02 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'update.py'
+      - '.github/workflows/actualizar.yml'
+
+concurrency:
+  group: futbol-tv-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  actualizar:
+    if: github.repository == 'jsvidb012/futbol-tv-automatico' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      status: ${{ steps.actualizar.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Consultar fuentes y mantener el último snapshot válido
+        id: actualizar
+        continue-on-error: true
+        run: python3 update.py
+      - name: Registrar los datos y el estado de las fuentes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/data/snapshot.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Actualizar datos deportivos'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  publicar:
+    needs: actualizar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Comprobar la publicación
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          curl --retry 5 --retry-all-errors --max-time 20 -fsS "${PAGES_URL%/}/data/snapshot.json" -o /tmp/futbol-tv.json
+          python3 -c 'import json; d=json.load(open("/tmp/futbol-tv.json")); assert d["checked"]; print(d["checked"], d["successfulSources"])'
+      - name: Marcar el fallo de todas las fuentes
+        if: needs.actualizar.outputs.status != 'success'
+        run: exit 1
